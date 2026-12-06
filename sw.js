@@ -1,6 +1,6 @@
 // Offline support: app files are cached on install; the page itself is fetched
 // fresh when online (so updates arrive) and served from cache when offline.
-const CACHE = 'skill-tree-v1';
+const CACHE = 'skill-tree-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
