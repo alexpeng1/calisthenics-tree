@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skill Tree">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Calisthenics Skill Tree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday training reference, calm and exact
+   IDEA a gymnastics level chart pinned up in a gym: skills in columns, difficulty in rows
+   PICTURE the tree itself: one column per skill, tiers as bands, prerequisites lit up on selection
+   COLOUR white ground (night #121417), ink, one colour per family: push red, pull blue, balance violet, core amber, legs teal
+   TYPE Barlow Condensed (gym signage) + Barlow
+   LAYOUT laptop: board left, detail panel right; 720px: board full width, panel as bottom sheet; phone: each skill a list */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#14161a,#eceef1);--mut:light-dark(#596070,#a3a9b4);--line:light-dark(#e2e4e9,#2b2f36);--panel:light-dark(#f4f5f7,#1b1e23);--band:light-dark(#f8f9fa,#16191d);
+--push:light-dark(#d9480f,#ff7d4d);--pull:light-dark(#1d5bd8,#74a2ff);--bal:light-dark(#7c3aed,#b794ff);--core:light-dark(#b45309,#f5b544);--legs:light-dark(#0f8a63,#3fd29d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px);font-weight:700}
+h2{font-size:clamp(26px,3vw,34px);font-weight:700}
+h3{font-size:22px;font-weight:600}
+.band{padding:clamp(24px,3.5vw,48px) max(4vw,16px,env(safe-area-inset-right,0px)) clamp(24px,3.5vw,48px) max(4vw,16px,env(safe-area-inset-left,0px))}
+.band.top{padding-top:max(clamp(24px,3.5vw,48px),env(safe-area-inset-top,0px))}
+main.band{padding-bottom:max(48px,env(safe-area-inset-bottom,0px))}
+.in{max-width:1320px;margin:0 auto}
+.top{padding-bottom:14px}
+.lede{max-width:72ch;margin:12px 0 0;color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
+.tab{font:600 16px Barlow,sans-serif;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--c);border-color:var(--c);color:#fff}
+:root[data-theme=dark] .tab[aria-selected=true]{color:#111}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tab[aria-selected=true]{color:#111}}
+.tab:focus-visible,.node:focus-visible,.btn:focus-visible,.lk:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.prog{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--mut);font-size:15px}
+.btn{font:600 15px Barlow,sans-serif;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer}
+.btn.fill{background:var(--c);border-color:var(--c);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:14px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:16px;height:16px;border-radius:4px;border:2px solid var(--c,var(--ink))}
+.sw.d{background:var(--c,var(--ink))}.sw.l{opacity:.45;border-style:dashed}
+.wrap{display:grid;gap:24px;align-items:start;padding-top:8px}
+@media(min-width:1100px){.wrap{grid-template-columns:minmax(0,1fr) 360px}}
+.board{display:grid;gap:0 10px;position:relative}
+.tierband{border-top:1px solid var(--line)}
+.tierband.odd{background:var(--band)}
+.tl{padding:12px 8px 12px 0;font:600 17px "Barlow Condensed",sans-serif;align-self:start}
+.tl small{display:block;font:400 13px Barlow,sans-serif;color:var(--mut)}
+.th{padding:6px 2px 10px;border-bottom:4px solid var(--c);align-self:end}
+.th b{font:700 19px/1.1 "Barlow Condensed",sans-serif;display:block}
+.cell{display:flex;flex-direction:column;gap:6px;padding:10px 0}
+.node{all:unset;box-sizing:border-box;display:block;cursor:pointer;border:2px solid var(--c);border-radius:8px;padding:7px 9px;background:var(--bg);font-size:14px;line-height:1.25;position:relative}
+.node .nm{font-weight:600;display:block}
+.node .gt{display:block;color:var(--mut);font-size:13px;margin-top:3px}
+.node .tg{display:none;font-size:13px;color:var(--mut)}
+.node .xq{display:block;font-size:13px;margin-top:3px;color:var(--c)}
+.node.done{background:var(--c);color:#fff}
+.node.done .gt,.node.done .xq{color:#fff;opacity:.9}
+:root[data-theme=dark] .node.done,:root[data-theme=dark] .node.done .gt,:root[data-theme=dark] .node.done .xq{color:#111}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .node.done,:root:not([data-theme=light]) .node.done .gt,:root:not([data-theme=light]) .node.done .xq{color:#111}}
+.node.done .nm::after{content:" ✓"}
+.node.ready{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
+.node.locked{border-style:dashed;border-color:color-mix(in srgb,var(--c) 55%,var(--line))}
+.node.sel{outline:3px solid var(--ink);outline-offset:2px}
+.node.req{background:color-mix(in srgb,var(--c) 16%,var(--bg))}
+.node.req::before,.node.unl::before{position:absolute;top:-9px;right:6px;font-size:12px;font-weight:600;background:var(--ink);color:var(--bg);padding:0 6px;border-radius:4px}
+.node.req::before{content:"needed"}
+.node.unl::before{content:"opens"}
+.panel{background:var(--panel);border-radius:12px;padding:20px;border-top:6px solid var(--c)}
+@media(min-width:1100px){.panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}.x{display:none}}
+@media(max-width:1099px){.panel{position:fixed;left:0;right:0;bottom:0;max-height:62vh;overflow:auto;border-radius:16px 16px 0 0;box-shadow:0 -6px 30px rgba(0,0,0,.25);z-index:5;padding:18px max(4vw,16px) max(24px,env(safe-area-inset-bottom,0px))}.panel[hidden]{display:none}}
+.panel .kick{font-size:14px;font-weight:600;color:var(--c)}
+.panel h2{margin:4px 0 12px}
+.panel dl{margin:0}
+.panel dt{font-weight:600;font-size:14px;margin-top:12px;color:var(--mut)}
+.panel dd{margin:2px 0 0}
+.panel .gate{font-size:20px;font-weight:600;line-height:1.3}
+.lk{all:unset;cursor:pointer;color:var(--ink);text-decoration:underline;text-decoration-color:var(--c);text-decoration-thickness:2px;text-underline-offset:3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px 14px}
+.prow{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.x{float:right;border:0;background:transparent;color:var(--ink);font-size:28px;line-height:1;min-width:44px;min-height:44px;cursor:pointer}
+.notes{border-top:1px solid var(--line);margin-top:16px;padding-top:4px}
+.cols{display:grid;gap:clamp(24px,4vw,56px)}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.rules{counter-reset:r;list-style:none;padding:0;margin:16px 0 0}
+.rules li{counter-increment:r;padding:10px 0 10px 44px;position:relative;border-top:1px solid var(--line)}
+.rules li::before{content:counter(r);position:absolute;left:0;top:8px;font:700 24px "Barlow Condensed",sans-serif;color:var(--pull)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:16px}
+th,td{text-align:left;vertical-align:top;padding:9px 8px;border-top:1px solid var(--line)}
+th{font-weight:600;color:var(--mut);font-size:14px}
+td:last-child{font-weight:500}
+.ev{display:grid;gap:10px;margin-top:16px}
+.ev div{border-left:6px solid var(--k);padding:4px 0 4px 14px}
+.ev b{display:block}
+.sched{margin-top:16px;display:grid;gap:0}
+.sched div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.sched span{font-weight:600;white-space:nowrap}
+details{margin-top:8px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.src{columns:2 280px;font-size:14px;color:var(--mut)}
+.src a{color:var(--ink)}
+.small{font-size:14px;color:var(--mut)}
+@media(max-width:639px){
+.board{display:block}
+.tierband,.tl{display:none}
+.th{margin-top:22px}
+.cell{padding:6px 0}
+.cell:empty{display:none}
+.node .tg{display:inline}
+.node .gt{display:inline}
+.prog{margin-left:0;width:100%}
+}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mut);font-weight:600}}
+@media(prefers-reduced-motion:no-preference){.node{transition:background .15s,box-shadow .15s}}
+</style>
+</head>
+<body>
+<header class="band top">
+<div class="in">
+<h1>Calisthenics skill tree</h1>
+<p class="lede">I compared r/bodyweightfitness, Overcoming Gravity (Steven Low), Antranik, FitnessFAQs, Hybrid Calisthenics, GMB, Project Planche and others. They agree closely on <em>the order</em> of steps. Their <em>numbers</em> for when to move on differ two- to three-fold. This tree uses the shared order and the middle of their standards. Tap any step for its standard, its prerequisites and where the sources differ. Tap “Mark achieved” to track your progress (saved in this browser only).</p>
+<div class="bar" role="tablist" id="tabs"></div>
+<div class="legend"><span><i class="sw d"></i>Achieved</span><span><i class="sw"></i>Ready: all prerequisites met</span><span><i class="sw l"></i>Not yet</span><span>Tiers are approximate, anchored to Overcoming Gravity’s difficulty levels (OG 1–16).</span></div>
+</div>
+</header>
+
+<main class="band" style="padding-top:0">
+<div class="in wrap">
+<div class="board" id="board" aria-label="Skill tree"></div>
+<aside class="panel" id="panel" hidden aria-live="polite"></aside>
+</div>
+</main>
+
+<script>
+{
+const T=['Foundation','Beginner','Intermediate','Advanced','Elite'];
+const TS=['OG 1–2','OG 3–4','OG 5–7','OG 8–10','OG 11+'];
+const G=[
+{id:'push',n:'Push',c:'--push'},
+{id:'pull',n:'Pull',c:'--pull'},
+{id:'balance',n:'Balance & levers',c:'--bal'},
+{id:'core',n:'Core & compression',c:'--core'},
+{id:'legs',n:'Legs',c:'--legs'}];
+// node: id, n name, t tier, g move-on gate, r range/variants, x note, q extra prerequisites, p0 = no implicit previous-step prerequisite
+const K=[
+{id:'pushup',g:'push',n:'Push-up → one-arm',nodes:[
+{id:'inc',n:'Incline push-up',t:0,g:'3×8, then lower the surface',r:'Start at a wall. Endurance programs (Convict Conditioning, Hybrid) want 3×40 first. Some add knee push-ups; the RR ladder skips them.'},
+{id:'pu',n:'Push-up',t:0,g:'3×8 strict, body rigid',r:'Range 3×8 (RR, Steven Low) to 3×25 (Hybrid).'},
+{id:'dia',n:'Diamond push-up',t:0,g:'3×8'},
+{id:'arpu',n:'Archer push-up',t:1,g:'3×5–8 each side',r:'Some use staggered-hand or lever push-ups here instead.'},
+{id:'eoa',n:'Elevated one-arm push-up',t:2,g:'Lower the surface every 1–3 weeks',r:'StrongFirst adds band- or finger-assisted one-arm reps.'},
+{id:'oaw',n:'One-arm push-up, feet wide',t:2,g:'3×5 each side'},
+{id:'oan',n:'One-arm push-up, feet together',t:3,g:'Clean reps, hips square'}],
+dis:'Strength camp moves on at about 3×8; endurance camp (Convict Conditioning, Hybrid) wants 20–50 reps first.',cau:'Few. Elevated one-arm work can irritate the elbow.',time:'About 6–8 weeks per step (one anecdotal estimate).',ev:'Some research. Small 4–8-week trials found progressively harder push-ups build strength and size about as well as bench press (Kotarsky 2018, Kikuchi 2017, Calatayud 2015). They support the leverage idea, not this exact ladder.'},
+{id:'dips',g:'push',n:'Dips',nodes:[
+{id:'sup',n:'Parallel-bar support hold',t:0,g:'3×60 s',r:'Others accept 20–30 s.'},
+{id:'dneg',n:'Dip negatives',t:0,g:'Lower over 10 s'},
+{id:'dip',n:'Parallel-bar dip',t:1,g:'3×8',x:'Steven Low calls it the upper-body squat: the main beginner pressing exercise.'},
+{id:'wd1',n:'Weighted dip +20% bodyweight',t:1,g:'3×5–8, then add load',p0:1,q:['dip'],x:'The wiki adds weight on bars before moving to rings.'},
+{id:'rsup',n:'Ring support, rings turned out',t:1,g:'60 s',p0:1,q:['sup']},
+{id:'rdip',n:'Ring dip',t:1,g:'3×8',q:['dip']},
+{id:'wd2',n:'Weighted dip +55% bodyweight',t:2,g:'3×5',p0:1,q:['wd1'],r:'OG levels by total load: 1.2× bodyweight L4, 1.55× L6, 1.7× L7.'},
+{id:'rto90',n:'RTO 90° ring dip',t:3,g:'3×5',p0:1,q:['rdip']}],
+dis:'Weight on bars before rings (wiki) vs both side by side (Overcoming Gravity). Bench dips: some include them, others avoid them.',cau:'Bench dips put the shoulder at end-range extension (expert opinion only). Go only as deep as you control.',time:'No reliable figure.',ev:'Coach consensus only.'},
+{id:'hspu',g:'push',n:'Handstand push-up',nodes:[
+{id:'pike',n:'Pike push-up',t:0,g:'10–15 reps',r:'Kavadlo: 10 good reps, then go to the wall.',q:['pu']},
+{id:'bpike',n:'Feet-elevated pike push-up',t:0,g:'3×8, raise the feet over time'},
+{id:'whneg',n:'Wall headstand push-up negatives',t:1,g:'Lower over 5–10 s',q:['ctw'],x:'Needs a 30–60 s chest-to-wall handstand first.'},
+{id:'wh',n:'Wall headstand push-up',t:1,g:'3×5–8, head to floor'},
+{id:'wf',n:'Deficit wall HSPU, full range',t:2,g:'About 10 reps',r:'Hands on blocks or parallettes so the shoulders reach hand level.'},
+{id:'fsh',n:'Freestanding headstand push-up',t:2,g:'3×3–5',q:['fs'],x:'Kavadlo: 10 wall HSPU plus a 30 s freestanding handstand first.'},
+{id:'fsf',n:'Freestanding full HSPU',t:2,g:'3×3–5'},
+{id:'p90',n:'90° push-up',t:4,g:'A rep from planche to handstand and back',x:'No ladder source places this precisely.'}],
+dis:'Chest to wall (wiki: avoids an arched back) vs back to wall (easier to set up). Headstand depth vs full range as the standard.',cau:'Elbows flaring; lower-back arch when back to the wall; wrists.',time:'About 4–8 months to a first wall HSPU (anecdotal).',ev:'Coach consensus only.'},
+{id:'planche',g:'push',n:'Planche',nodes:[
+{id:'lean',n:'Planche lean',t:0,g:'3–5 × 10–15 s, elbows locked',q:['pu'],r:'Project Planche: move on at about 15 s comfortable.'},
+{id:'frog',n:'Frog stand (crow)',t:0,g:'20–30 s',p0:1},
+{id:'pppu',n:'Pseudo-planche push-up',t:1,g:'3×8',p0:1,q:['pu','lean'],x:'The standard accessory exercise at every later stage.'},
+{id:'crane',n:'Straight-arm frog stand',t:1,g:'10–20 s',p0:1,q:['frog','lean']},
+{id:'tpl',n:'Tuck planche',t:2,g:'3 × 10–15 s',q:['dip'],r:'Sources range 5–30 s (RR 30 s; Berg-style 5–8 s). Project Planche: reach a 10 s tuck before going further.'},
+{id:'atpl',n:'Advanced tuck planche',t:2,g:'3 × 10 s, back flat',x:'Antranik: this step alone can take several months.'},
+{id:'spl',n:'Straddle planche',t:3,g:'3 × 5–10 s',r:'Some put a one-leg advanced tuck first.'},
+{id:'hpl',n:'Half-lay planche',t:3,g:'3 × 5–10 s'},
+{id:'fpl',n:'Full planche',t:4,g:'5 s+ clean'}],
+dis:'Leans and bands: the main tool for some, a technique aid only for others. Whether weighted dips help: often debated, but no written position was found. One-leg vs straddle order. Planche push-ups sit about one to two levels above the hold of the same shape (OG).',cau:'The biggest elbow and distal-biceps-tendon load in the tree, plus wrists. Add hold time slowly; cut volume by 30–50% if a tendon flares.',time:'Tuck 1–6 months; straddle 6 months to 2+ years; full 1–3+ years. GMB says most people never get it. Smaller, lighter bodies progress faster.',ev:'Coach consensus. A modelling study confirms body proportions strongly change difficulty (Wang & Shan 2023).'},
+{id:'pullup',g:'pull',n:'Pull-up → one-arm',nodes:[
+{id:'scap',n:'Dead hang + scapular pulls',t:0,g:'Scap pulls 3×8'},
+{id:'row',n:'Inverted row',t:0,g:'3×8 with body horizontal',p0:1,r:'Incline → horizontal. Run alongside pull-up work or before it.'},
+{id:'neg',n:'Pull-up negatives',t:0,g:'3 sets of 3 slow reps at 7–10 s each',p0:1,q:['scap'],r:'Steven Low: most people get a first pull-up at this point.'},
+{id:'pull',n:'Pull-up / chin-up',t:1,g:'3×8',q:['row'],r:'Steven Low: 3–5 × 3–6. Hybrid: 3×12.'},
+{id:'arp',n:'Archer / typewriter pull-up',t:2,g:'3×5 each side',r:'Hybrid: 2×9 each side.'},
+{id:'w25',n:'Weighted pull-up +25% bodyweight',t:2,g:'3×5–8',p0:1,q:['pull']},
+{id:'w50',n:'Weighted pull-up +50% bodyweight',t:3,g:'3–5 reps',r:'Antranik: 3×8 at +50% before one-arm work. Blogs range up to +100% for a single.'},
+{id:'oaneg',n:'One-arm negatives + assisted one-arm',t:3,g:'4–5 sets at about 60% of your longest lowering',p0:1,q:['arp','w50']},
+{id:'oac',n:'One-arm chin-up',t:3,g:'1–3 reps each arm',x:'Most people get the chin-up grip first.'},
+{id:'oap',n:'One-arm pull-up',t:4,g:'Hybrid master standard: 2×6'}],
+dis:'Bands vs negatives: RR and Overcoming Gravity use negatives. Some coaches dislike bands because they help most at the bottom, where you need help least. Weighted first or one-arm drills first: most combine.',cau:'Neck and upper traps when adding weight early; inner-elbow (golfer’s elbow) when rushing one-arm work.',time:'Blogs: 8–12 weeks to a first pull-up. In a 12-week trial of women who could not do one (Flanagan 2003), only about a quarter got there, so expect longer from zero. One-arm: 6–12 months after strong weighted pull-ups (anecdotal).',ev:'Some research. Chin-ups use more biceps on EMG. In a trial, stopping weighted pull-up sets well short of failure beat grinding (Sánchez-Moreno 2020).'},
+{id:'mu',g:'pull',n:'Muscle-up',nodes:[
+{id:'c2b',n:'Chest-to-bar pull-up',t:1,g:'2–5 reps',p0:1,q:['pull'],x:'Usual gate: about 8–12 strict pull-ups and about 10 dips.'},
+{id:'trans',n:'Transition drills',t:1,g:'Smooth low-bar, feet-assisted or banded reps'},
+{id:'muneg',n:'Muscle-up negatives',t:1,g:'Slow, controlled lowering',r:'No source sets a rep standard; the prerequisites are the real gate.'},
+{id:'kmu',n:'Kipping (lightly kipped) bar muscle-up',t:1,g:'Consistent single reps',q:['dip'],x:'OG uses this as a learning step; CrossFit and Sommer say build strict strength first.'},
+{id:'smu',n:'Strict bar muscle-up',t:2,g:'1–3 reps a set, build to 3 sets'},
+{id:'fg',n:'False-grip pull-up (rings)',t:1,g:'False-grip hang → rows → pull-ups',p0:1,q:['pull']},
+{id:'rmu',n:'Ring muscle-up',t:2,g:'1–3 reps a set, build to 3 sets',q:['rdip']},
+{id:'lmu',n:'L-sit or weighted muscle-up',t:3,g:'1–3 clean reps',p0:1,q:['smu','lsit']}],
+dis:'Kip before strict (OG chart) vs strict first (CrossFit, Sommer, Antranik). Bar or rings first: no consensus.',cau:'The transition is hard on the elbows (Steven Low); big uncontrolled kips stress the shoulder.',time:'CrossFit: 2–4 weeks once the prerequisites are in place; much longer otherwise.',ev:'Coach consensus. The only related study: kipping lowers biceps activity by about 27% (Dinunzio 2019).'},
+{id:'fl',g:'balance',n:'Front lever',nodes:[
+{id:'tfl',n:'Tuck front lever',t:1,g:'3 × 10–15 s',q:['pull'],r:'Steven Low: train at 60–70% of your best hold, about 60 s total a session.'},
+{id:'atfl',n:'Advanced tuck front lever',t:2,g:'3 × 10 s, back flat'},
+{id:'olfl',n:'One-leg / half-lay front lever',t:2,g:'3 × 8–10 s'},
+{id:'sfl',n:'Straddle front lever',t:3,g:'3 × 5–10 s',x:'OG: for some people straddle is easier than one-leg.'},
+{id:'ffl',n:'Full front lever',t:3,g:'5 s+ clean, then raises and rows'}],
+dis:'One-leg vs straddle order. Ice-cream makers: useful (OG) vs poor for beginners (FitnessFAQs). Fixed hold targets vs retesting your best hold (Steven Low).',cau:'Straight arms load the elbows and biceps tendon. Add hold time slowly.',time:'Antranik: about 6 months at 160 cm / 54 kg vs about 3 years at 190 cm / 86 kg (anecdotal). Body size is the biggest driver.',ev:'Coach consensus only. Tendon research (Bohm 2015, leg tendons) indirectly supports slow progress.'},
+{id:'bl',g:'balance',n:'Back lever',nodes:[
+{id:'gh',n:'German hang',t:0,g:'30 s, pain-free; lower in slowly'},
+{id:'stc',n:'Skin-the-cat',t:0,g:'Smooth in and out'},
+{id:'tbl',n:'Tuck back lever',t:1,g:'3 × 10–15 s',q:['pull'],r:'Range 10–30 s.'},
+{id:'atbl',n:'Advanced tuck back lever',t:1,g:'3 × 10 s'},
+{id:'sbl',n:'Straddle / one-leg back lever',t:2,g:'3 × 5–10 s'},
+{id:'fbl',n:'Full back lever',t:2,g:'5–15 s clean'}],
+dis:'Straddle vs one-leg order; whether you need a spotter.',cau:'The strongest caution in the tree: the biceps is fully stretched with the shoulder in extension. Never drop into a German hang.',time:'Takes months (Logan Christopher). Usually the first lever people get.',ev:'Coach consensus only.'},
+{id:'hs',g:'balance',n:'Handstand',nodes:[
+{id:'plank',n:'Plank + wrist prep',t:0,g:'30–60 s plank'},
+{id:'ctw',n:'Chest-to-wall handstand',t:0,g:'3 × 30–60 s',r:'Antranik 60 s; Handstand Factory 20–30 s × 3; r/handbalancing 3×60 s.'},
+{id:'pulls',n:'Toe/heel pulls + bail practice',t:1,g:'Brief balance off the wall; bail on demand',x:'OG teaches a forward roll; others a cartwheel.'},
+{id:'fs',n:'Freestanding handstand',t:1,g:'Split time once 15–20 s with feet off; kick up only at 30 s+',r:'OG levels 4–5.'},
+{id:'fs60',n:'Freestanding 60 s',t:2,g:'60 s consistently'},
+{id:'sp',n:'Straddle press',t:2,g:'Eccentric → from elevated stand → from floor',p0:1,q:['fs','sl'],x:'Needs pancake flexibility and compression strength.'},
+{id:'lp',n:'Press from L-sit',t:3,g:'Clean reps',q:['lsit']},
+{id:'oah',n:'One-arm handstand',t:4,g:'OG level 10',p0:1,q:['fs60']}],
+dis:'Chest vs back to wall (OG: back-to-wall only as a temporary aid). Straight vs slightly curved line. Short daily practice (OG) vs 2–3 scheduled sessions.',cau:'Wrists above all: 57% of adult practitioners in one survey reported chronic wrist pain. Stop when holds get sloppy.',time:'No good source. A year or more to consistent 10–15 s freestanding is a common report.',ev:'Some research on how balance works (wrist control; stronger people sway less). None on progressions. General motor-learning research favours frequent, spaced practice.'},
+{id:'flag',g:'balance',n:'Human flag',nodes:[
+{id:'vflag',n:'Vertical flag or 45° flag',t:1,g:'10–15 s each side',q:['pull','dip']},
+{id:'tflag',n:'Tuck flag',t:2,g:'5–10 s each side'},
+{id:'atflag',n:'Advanced tuck flag',t:2,g:'5–10 s each side'},
+{id:'sflag',n:'Straddle flag',t:2,g:'5 s each side'},
+{id:'fflag',n:'Full flag',t:3,g:'5 s each side'}],
+dis:'Vertical first vs 45° first. Stall bars (kinder to wrists) vs pole. Kicking in vs controlled entry.',cau:'Bottom arm’s shoulder, elbow and wrist. Train both sides; check the pole is fixed.',time:'No reliable figure.',ev:'Coach consensus only.'},
+{id:'line',g:'core',n:'Body line',nodes:[
+{id:'thol',n:'Tuck hollow hold',t:0,g:'30 s'},
+{id:'hol',n:'Hollow body hold',t:0,g:'60 s, lower back down'},
+{id:'hrock',n:'Hollow rocks',t:0,g:'3×10 after a 60 s hold'},
+{id:'arc',n:'Arch hold + arch rocks',t:0,g:'60 s',p0:1}],
+dis:'Hold target 30–45 s vs 60 s.',cau:'Shorten the lever (tuck, arms down) rather than let the lower back lift.',time:'Weeks.',ev:'Coach consensus only.'},
+{id:'lsitk',g:'core',n:'L-sit → V-sit → manna',nodes:[
+{id:'fls',n:'Foot-supported L-sit',t:0,g:'30 s',q:['sup']},
+{id:'tls',n:'Tuck L-sit',t:0,g:'30 s'},
+{id:'ols',n:'One-leg L-sit',t:1,g:'30 s'},
+{id:'lsit',n:'L-sit',t:1,g:'3 × 30 s',r:'Range 10–60 s; Antranik uses 60 s.'},
+{id:'sl',n:'Straddle L-sit',t:1,g:'30 s',x:'Pancake flexibility is the usual barrier.'},
+{id:'v45',n:'V-sit, 45°',t:2,g:'10 s, then raise the angle'},
+{id:'v120',n:'V-sit, 100–120°',t:3,g:'10 s'},
+{id:'manna',n:'Manna',t:4,g:'OG level 13',x:'Antranik: the V-sit is not strictly required; the middle-split hold and shoulder extension are.'}],
+dis:'30 s vs 60 s standard. Floor vs parallettes (the floor is harder). Whether the V-sit must come before the manna.',cau:'Wrists on the floor; keep elbows locked.',time:'Manna path: 6–12 months just for the middle-split hold it needs (Antranik).',ev:'Coach consensus only.'},
+{id:'hlrk',g:'core',n:'Hanging leg raise',nodes:[
+{id:'hkr',n:'Hanging knee raise',t:0,g:'3×8–12',q:['scap']},
+{id:'lrn',n:'Leg-raise negatives',t:0,g:'3×8'},
+{id:'hlr',n:'Hanging leg raise to 90°',t:1,g:'3×8–12, pause top and bottom'},
+{id:'t2b',n:'Toes-to-bar',t:1,g:'3×10 strict'},
+{id:'wiper',n:'Windshield wipers',t:2,g:'3×5 each side'}],
+dis:'Whether strict toes-to-bar is required before wipers.',cau:'Swinging; hip-flexor-heavy work may aggravate low-back problems (EMG).',time:'No reliable figure.',ev:'Some research on exercise choice: hanging knee raises are among the highest for abdominal activity (Escamilla 2006).'},
+{id:'abw',g:'core',n:'Ab wheel',nodes:[
+{id:'kabw',n:'Kneeling ab wheel',t:1,g:'3×8–12, then 10–20 full reps',q:['plank']},
+{id:'wabw',n:'Wall-limited standing rollout',t:2,g:'Stand further from the wall over time'},
+{id:'sabw',n:'Standing ab wheel',t:3,g:'Full range, back neutral'}],
+dis:'Ramp vs wall vs eccentrics to bridge to standing.',cau:'The pelvis tipping into a lower-back arch at full stretch.',time:'No reliable figure.',ev:'Some EMG research (Escamilla 2006, 2010): among the highest abdominal activity.'},
+{id:'df',g:'core',n:'Dragon flag',nodes:[
+{id:'tdf',n:'Tuck dragon flag',t:1,g:'10 s hold, then slow negatives',q:['hol']},
+{id:'sdf',n:'One-leg / straddle dragon flag',t:2,g:'3–5 slow negatives'},
+{id:'ndf',n:'Straight-leg negatives',t:2,g:'3–5 slow negatives'},
+{id:'fdf',n:'Full dragon flag',t:3,g:'Controlled hold or reps'}],
+dis:'No primary coach page was checked; this ladder comes from secondary sites.',cau:'A lower-back arch means you are not ready. Pivot on the upper back, not the neck.',time:'No reliable figure.',ev:'Not in Overcoming Gravity’s charts. No research.'},
+{id:'sq',g:'legs',n:'Squat → shrimp',nodes:[
+{id:'asq',n:'Assisted squat',t:0,g:'3×8 to full depth'},
+{id:'bsq',n:'Deep bodyweight squat',t:0,g:'3×8+',r:'Hybrid: 2×30.'},
+{id:'ss',n:'Split squat',t:0,g:'3×8 each leg'},
+{id:'bss',n:'Bulgarian split squat',t:1,g:'3×8 each leg',x:'Branch point: shrimp, pistol or step-up.'},
+{id:'bsh',n:'Beginner shrimp squat',t:1,g:'3×8 each leg',r:'Knee and toes touch together.'},
+{id:'ish',n:'Intermediate shrimp',t:2,g:'3×8 each leg',r:'Only the knee touches.'},
+{id:'ash',n:'Advanced shrimp',t:2,g:'3×8 each leg',r:'Hold the rear foot.'},
+{id:'wsh',n:'Weighted shrimp or deep step-up',t:3,g:'Add load',x:'Many switch to a barbell here.'}],
+dis:'Shrimp first (GMB) vs pistol first. 3×8 (RR) vs 2×12–50 (Hybrid). The RR swaps in barbell squats if you have a rack.',cau:'Knees track over toes; knees past toes is fine if controlled.',time:'No reliable figure.',ev:'Some research. Bulgarian split squats matched back squats for strength in a small trial (Speirs 2016). No trial of pistol or shrimp programs.'},
+{id:'pistol',g:'legs',n:'Pistol squat',nodes:[
+{id:'bpis',n:'Box pistol',t:1,g:'3×8, lower the box over time',q:['bss']},
+{id:'apis',n:'Assisted or counterweighted pistol',t:1,g:'3×8 each leg'},
+{id:'pis',n:'Pistol squat',t:2,g:'3×8 each leg'},
+{id:'wpis',n:'Weighted pistol',t:3,g:'3×5 each leg'}],
+dis:'Bottom-up (GMB: sit in the bottom, roll back, rise out) vs top-down box pistols.',cau:'Ankle dorsiflexion is the usual bottleneck; a counterweight helps.',time:'No reliable figure.',ev:'Coach consensus only.'},
+{id:'hinge',g:'legs',n:'Hinge → Nordic curl',nodes:[
+{id:'rdl',n:'Bodyweight Romanian deadlift',t:0,g:'3×8, flat back'},
+{id:'slrdl',n:'Single-leg RDL',t:0,g:'3×5–8 each leg'},
+{id:'slc',n:'Sliding leg curl',t:1,g:'3×8',r:'Eccentric → full → single-leg.'},
+{id:'bnn',n:'Banded Nordic negatives',t:1,g:'Weaker band as reps allow'},
+{id:'bn',n:'Banded Nordic curl',t:2,g:'3×5–8'},
+{id:'nord',n:'Nordic curl',t:3,g:'3×5, then slower or loaded'}],
+dis:'Bands (RR) vs partial-range or eccentric-only Nordics.',cau:'Very sore at first: start at 2×5 once a week and build. Keep hips extended.',time:'Strength gains show within 6 weeks in trials.',ev:'The strongest evidence in the tree. Programs that include Nordics roughly halve hamstring injuries in field-sport athletes (van Dyk 2019 meta-analysis, risk ratio 0.49). A low dose of about 2×4 twice a week works as well as high volume (Cuthbert 2020).'},
+{id:'bridge',g:'legs',n:'Bridge',nodes:[
+{id:'gbr',n:'Glute bridge → single-leg hip thrust',t:0,g:'3×8–12 each leg',r:'Hybrid starts at 3×50 two-leg bridges.'},
+{id:'tbr',n:'Table bridge',t:0,g:'3×30 (Hybrid)'},
+{id:'ibr',n:'Incline or head bridge',t:1,g:'2×25 (Hybrid)'},
+{id:'fbr',n:'Full bridge',t:1,g:'2×15 (Hybrid)'},
+{id:'wbr',n:'Wheel bridge, arms and legs straight',t:2,g:'Can take months'},
+{id:'s2s',n:'Stand-to-stand bridge',t:3,g:'2×5 (Hybrid)'}],
+dis:'Only one source (Hybrid) gives numbers for most steps.',cau:'Stay on an earlier step if your back hurts. Shoulder and upper-back mobility are the usual limits.',time:'No reliable figure.',ev:'Coach consensus only.'},
+{id:'calf',g:'legs',n:'Calves',nodes:[
+{id:'clr',n:'Single-leg calf raise',t:0,g:'Build toward 20–25 reps each leg',r:'The healthy-adult median is 21–25 reps (Hébert-Losier 2017). This is a benchmark, not a coach standard.'},
+{id:'dclr',n:'Deficit single-leg calf raise',t:1,g:'Full range off a step'},
+{id:'wclr',n:'Weighted calf raise',t:2,g:'3×8–12'}],
+dis:'Hybrid adds calf work because squats alone don’t develop calves.',cau:'None of note.',time:'—',ev:'Normative data only.'}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N={};
+for(const k of K){k.nodes.forEach((n,i)=>{n.k=k;n.pre=[];if(i>0&&!n.p0)n.pre.push(k.nodes[i-1].id);(n.q||[]).forEach(id=>{if(!n.pre.includes(id))n.pre.push(id)});N[n.id]=n})}
+for(const id in N)for(const p of N[id].pre){if(!N[p])console.warn('missing',p);else(N[p].opens=N[p].opens||[]).push(id)}
+const grp=id=>G.find(g=>g.id===id);
+let done=new Set();
+try{done=new Set(JSON.parse(localStorage.getItem('cal-tree-done')||'[]'))}catch(e){}
+const save=()=>{try{localStorage.setItem('cal-tree-done',JSON.stringify([...done]))}catch(e){}};
+let cur='push',sel=null,resetArm=false;
+const board=document.getElementById('board'),panel=document.getElementById('panel'),tabs=document.getElementById('tabs');
+const state=n=>done.has(n.id)?'done':n.pre.every(p=>done.has(p))?'ready':'locked';
+const total=Object.keys(N).length;
+
+function renderTabs(){
+tabs.innerHTML=G.map(g=>`<button class="tab" role="tab" id="tab-${g.id}" style="--c:var(${g.c})" aria-selected="${g.id===cur}" data-g="${g.id}">${esc(g.n)}</button>`).join('')+
+`<span class="prog"><span>${done.size} of ${total} steps achieved</span><button class="btn" id="reset">${resetArm?'Tap again to clear':'Reset'}</button></span>`;
+}
+function renderBoard(){
+const g=grp(cur),ks=K.filter(k=>k.g===cur);
+const s=sel&&N[sel];
+const req=new Set(s?s.pre:[]),unl=new Set(s?(s.opens||[]):[]);
+board.style.gridTemplateColumns=`86px repeat(${ks.length},minmax(0,1fr))`;
+board.style.setProperty('--c',`var(${g.c})`);
+let h='';
+T.forEach((t,i)=>{h+=`<div class="tierband${i%2?' odd':''}" style="grid-row:${i+2};grid-column:1/-1"></div><div class="tl" style="grid-row:${i+2};grid-column:1">${t}<small>${TS[i]}</small></div>`});
+ks.forEach((k,ci)=>{
+h+=`<div class="th" style="grid-row:1;grid-column:${ci+2}"><b>${esc(k.n)}</b></div>`;
+T.forEach((t,ti)=>{
+const ns=k.nodes.filter(n=>n.t===ti);
+h+=`<div class="cell" style="grid-row:${ti+2};grid-column:${ci+2}">`+ns.map(n=>{
+const st=state(n),cross=(n.q||[]).filter(id=>N[id]&&N[id].k!==k).length;
+return `<button class="node ${st}${n.id===sel?' sel':''}${req.has(n.id)?' req':''}${unl.has(n.id)?' unl':''}" data-n="${n.id}"><span class="nm">${esc(n.n)}</span><span class="tg">${t} · </span><span class="gt">${esc(n.g)}</span>${cross?`<span class="xq">+ ${cross} skill${cross>1?'s':''} from another tree</span>`:''}</button>`}).join('')+`</div>`})});
+board.innerHTML=h;
+}
+function lk(id){const n=N[id],gg=grp(n.k.g);return `<button class="lk" data-n="${id}" style="--c:var(${gg.c})">${esc(n.n)}</button>${n.k.g!==cur?` <span class="small">(${esc(gg.n)})</span>`:''}`}
+function renderPanel(){
+if(!sel){panel.hidden=true;return}
+const n=N[sel],k=n.k,g=grp(k.g),st=state(n);
+panel.hidden=false;panel.style.setProperty('--c',`var(${g.c})`);
+panel.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><div class="kick">${esc(k.n)} · ${T[n.t]} (${TS[n.t]})</div><h2>${esc(n.n)}</h2>
+<dl><dt>Move on when you can do</dt><dd class="gate">${esc(n.g)}</dd>
+${n.r?`<dt>Range and variants across sources</dt><dd>${esc(n.r)}</dd>`:''}
+${n.x?`<dt>Note</dt><dd>${esc(n.x)}</dd>`:''}
+<dt>Needs first</dt><dd class="chips">${n.pre.length?n.pre.map(lk).join(''):'Nothing: a starting point'}</dd>
+<dt>Opens up</dt><dd class="chips">${(n.opens||[]).length?n.opens.map(lk).join(''):'The top of this line'}</dd></dl>
+<div class="prow"><button class="btn${st==='done'?'':' fill'}" id="mark">${st==='done'?'Unmark':'Mark achieved'}</button><span class="small">${st==='done'?'Achieved':st==='ready'?'Ready: prerequisites met':'Not yet: prerequisites outstanding'}</span></div>
+<dl class="notes"><dt>Where sources differ</dt><dd>${esc(k.dis)}</dd><dt>Cautions</dt><dd>${esc(k.cau)}</dd><dt>How long it takes</dt><dd>${esc(k.time)}</dd><dt>Evidence</dt><dd>${esc(k.ev)}</dd></dl>`;
+}
+function all(){renderTabs();renderBoard();renderPanel()}
+function go(id){const n=N[id];if(!n)return;if(n.k.g!==cur){cur=n.k.g;history.replaceState(null,'','#'+cur)}sel=id;all();
+const el=board.querySelector(`[data-n="${id}"]`);if(el&&innerWidth<1100)el.scrollIntoView({block:'nearest'})}
+document.addEventListener('click',e=>{
+const t=e.target.closest('[data-g],[data-n],#mark,#reset,#close');if(!t)return;
+if(t.dataset.g){cur=t.dataset.g;sel=innerWidth>=1100?K.find(k=>k.g===cur).nodes[0].id:null;resetArm=false;history.replaceState(null,'','#'+cur);all();return}
+if(t.dataset.n){resetArm=false;go(t.dataset.n);return}
+if(t.id==='mark'){done.has(sel)?done.delete(sel):done.add(sel);save();all();return}
+if(t.id==='close'){sel=null;all();return}
+if(t.id==='reset'){if(resetArm){done.clear();save();resetArm=false}else resetArm=true;all()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sel&&innerWidth<1100){sel=null;all()}});
+function fromHash(){const h=location.hash.slice(1);if(grp(h))cur=h;sel=innerWidth>=1100?(sel&&N[sel]&&N[sel].k.g===cur?sel:K.find(k=>k.g===cur).nodes[0].id):null;all()}
+addEventListener('hashchange',fromHash);
+let wasWide=innerWidth>=1100;addEventListener('resize',()=>{const w=innerWidth>=1100;if(w!==wasWide){wasWide=w;if(w&&!sel)sel=K.find(k=>k.g===cur).nodes[0].id;all()}});
+if(!location.hash&&innerWidth>=1100)sel='pu';
+fromHash();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
