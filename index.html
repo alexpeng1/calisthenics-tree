@@ -113,7 +113,8 @@ main.band{padding-bottom:max(48px,env(safe-area-inset-bottom,0px))}
 .node .xq{display:block;font-size:12px;margin-top:2px;color:var(--c)}
 .nrow.done .gt,.nrow.done .xq{color:inherit;opacity:.85}
 .panel{background:var(--panel);border-radius:12px;padding:20px;border-top:6px solid var(--c)}
-@media(min-width:1100px){.panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}.x{display:none}}
+@media(min-width:1100px){.panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}.x{display:none}
+.panel.sheet{position:fixed;top:12px;right:12px;width:380px;z-index:5;box-shadow:0 10px 40px rgba(0,0,0,.25)}.panel.sheet .x{display:block}#home.ws{padding-right:392px}}
 @media(max-width:1099px){.panel{position:fixed;left:0;right:0;bottom:0;max-height:62vh;overflow:auto;border-radius:16px 16px 0 0;box-shadow:0 -6px 30px rgba(0,0,0,.25);z-index:5;padding:18px max(4vw,16px) max(24px,env(safe-area-inset-bottom,0px))}.panel[hidden]{display:none}}
 .panel .kick{font-size:14px;font-weight:600;color:var(--c)}
 .panel h2{margin:4px 0 8px}
@@ -148,7 +149,9 @@ main.band{padding-bottom:max(48px,env(safe-area-inset-bottom,0px))}
 .hn{margin-left:auto;color:var(--mut);font-size:14px}
 .hbar{height:6px;border-radius:9px;background:color-mix(in srgb,var(--c) 16%,var(--bg));margin:6px 0 4px;overflow:hidden}
 .hbar i{display:block;height:100%;background:var(--c);border-radius:9px}
-.hr{display:flex;align-items:center;gap:6px}
+.hr{display:flex;align-items:center;gap:6px;border-radius:8px}
+.hr.on{background:var(--bg);box-shadow:0 0 0 2px var(--c)}
+.hr.on .hchip{background:var(--panel)}
 .hck{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:44px;height:44px;margin-left:-11px;display:grid;place-items:center}
 .hck i{box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;font:700 13px/1 Barlow,sans-serif;font-style:normal;color:transparent}
 @media(hover:hover){.hck:hover i{color:color-mix(in srgb,var(--c) 60%,transparent)}}
@@ -593,13 +596,15 @@ home.innerHTML=`<div class="hh"><h2>Your next steps</h2><span class="small">${do
 const open=homeOpen.has(g.id),sh=open?rd:rd.slice(0,2),ut=homeTick&&N[homeTick]&&N[homeTick].k.g===g.id?N[homeTick]:null;
 return `<section class="hc" style="--c:var(${g.c})" aria-label="${esc(g.n)}"><div class="hct"><button class="hfam" data-g="${g.id}" aria-label="Open the ${esc(g.n)} tree">${esc(g.n)} <span aria-hidden="true">›</span></button><span class="hn">${dn}/${ns.length}</span></div>
 <div class="hbar" role="img" aria-label="${dn} of ${ns.length} achieved"><i style="width:${100*dn/ns.length}%"></i></div>
-${sh.map(n=>`<div class="hr"><button class="hck" data-ck="${n.id}" aria-pressed="false" aria-label="Mark achieved: ${esc(n.n)}"><i aria-hidden="true">✓</i></button><button class="hstep" data-n="${n.id}">${esc(n.n)}<small>${esc(n.k.n)}</small></button><span class="hchip">${T[n.t]}</span></div>`).join('')}
+${sh.map(n=>`<div class="hr${n.id===sel?' on':''}"><button class="hck" data-ck="${n.id}" aria-pressed="false" aria-label="Mark achieved: ${esc(n.n)}"><i aria-hidden="true">✓</i></button><button class="hstep" data-n="${n.id}">${esc(n.n)}<small>${esc(n.k.n)}</small></button><span class="hchip">${T[n.t]}</span></div>`).join('')}
 ${rd.length>2?`<button class="hmore" data-more="${g.id}" aria-expanded="${open}">${open?'Show fewer':`+${rd.length-2} more ready`}</button>`:''}
 ${!rd.length?`<div class="hnote">${dn===ns.length?'Every step achieved.':hid?'Nothing ready that fits your equipment.':'The next steps here need a step from another tree first.'}</div>`:''}
 ${hid?`<div class="hnote" style="padding:2px 0 6px ${rd.length?33:0}px">${hid} hidden: need${hid===1?'s':''} equipment you don’t have</div>`:''}
 ${ut?`<div class="hundo">✓ ${esc(ut.n)} achieved · <button class="lk" data-undo="1">Undo</button></div>`:''}</section>`}).join('')+`</div>`;
 }
-function all(){renderTabs();const h=cur==='home';home.hidden=!h;wrap.hidden=h;if(h)renderHome();else{renderBoard();renderPanel()}}
+function all(){renderTabs();const h=cur==='home';home.hidden=!h;wrap.hidden=h;panel.classList.toggle('sheet',h);home.classList.toggle('ws',h&&!!sel);
+if(h&&panel.parentNode!==home.parentNode)home.after(panel);else if(!h&&panel.parentNode!==wrap)wrap.appendChild(panel);
+if(h)renderHome();else renderBoard();renderPanel()}
 function recBest(){const i=document.getElementById('best');if(!i||!sel)return;const v=parseFloat(i.value),u=unitOf(N[sel]);if(!isNaN(v)&&v>=0){if(best[sel]&&best[sel].v===v&&best[sel].u===u)return;best[sel]={v,u,d:new Date().toISOString().slice(0,10)}}else{if(!best[sel])return;delete best[sel]}saveBest();renderBoard()}
 document.addEventListener('change',e=>{if(e.target.id==='best')recBest()});
 function go(id){const n=N[id];if(!n)return;if(n.k.g!==cur){cur=n.k.g;homeTick=null;history.replaceState(null,'','#'+cur)}sel=id;all();
@@ -617,11 +622,11 @@ if(t.dataset.x){const id=t.dataset.x;expanded.has(id)?expanded.delete(id):expand
 if(t.id==='xall'){const a=K.every(k=>expanded.has(k.id));K.forEach(k=>a?expanded.delete(k.id):expanded.add(k.id));all();return}
 if(t.id==='unit'){const nu=unitOf(N[sel])==='s'?'reps':'s';if(best[sel]){best[sel].u=nu;saveBest()}else unitPick[sel]=nu;renderBoard();renderPanel();return}
 if(t.dataset.g){cur=t.dataset.g;lastTick=null;homeTick=null;sel=cur!=='home'&&innerWidth>=1100?nextOf(K.find(k=>k.g===cur)).id:null;history.replaceState(null,'','#'+cur);all();scrollTo(0,0);return}
-if(t.dataset.n){go(t.dataset.n);return}
+if(t.dataset.n){if(cur==='home'&&N[t.dataset.n]){sel=t.dataset.n;all();panel.scrollTop=0;return}go(t.dataset.n);return}
 if(t.id==='mark'){done.has(sel)?done.delete(sel):done.add(sel);save();all();return}
 if(t.id==='close'){sel=null;all();return}
 });
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!menu.hidden){setMenu(false);cog.focus();return}if(sel&&innerWidth<1100){sel=null;all()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!menu.hidden){setMenu(false);cog.focus();return}if(sel&&(innerWidth<1100||cur==='home')){sel=null;all()}});
 function fromHash(){const h=location.hash.slice(1);cur=grp(h)?h:'home';if(cur==='home'){sel=null;all();return}sel=innerWidth>=1100?(sel&&N[sel]&&N[sel].k.g===cur?sel:nextOf(K.find(k=>k.g===cur)).id):null;all()}
 addEventListener('hashchange',fromHash);
 let wasWide=innerWidth>=1100;addEventListener('resize',()=>{const w=innerWidth>=1100;if(w!==wasWide){wasWide=w;if(w&&!sel&&cur!=='home')sel=nextOf(K.find(k=>k.g===cur)).id;all()}});
