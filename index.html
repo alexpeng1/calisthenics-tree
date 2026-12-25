@@ -44,13 +44,21 @@ main.band{padding-bottom:max(48px,env(safe-area-inset-bottom,0px))}
 .cog:hover,.cog[aria-expanded=true]{color:var(--ink);background:var(--panel)}
 .cog:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .cog svg{width:24px;height:24px}
-.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:240px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:270px;max-height:calc(100vh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px}
 .menu[hidden]{display:none}
 .mi{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:11px 12px;border-radius:8px;font-weight:600;min-height:44px}
 .mi:hover{background:var(--panel)}
 .mi:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
 .mi small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
 .mi.warn{color:var(--warn)}
+.msec{padding:10px 12px 4px;font-weight:600}
+.msec small{display:block;font-weight:400;font-size:13px;color:var(--mut);line-height:1.35;margin-top:2px}
+.mchk{display:flex;align-items:center;gap:12px;font-weight:500}
+.mchk .bx{box-sizing:border-box;flex:none;width:20px;height:20px;border-radius:5px;border:2px solid var(--mut);display:grid;place-items:center;font:700 13px/1 Barlow,sans-serif;color:transparent}
+.mchk[aria-checked=true] .bx{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.msep{height:1px;background:var(--line);margin:6px 4px}
+.nrow.noeq:not(.done){opacity:.42}
+.node .eqn{display:block;font-size:12px;font-weight:600;margin-top:2px;color:var(--mut)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
 .tab{font:600 16px Barlow,sans-serif;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer}
 .tab[aria-selected=true]{background:var(--c);border-color:var(--c);color:#fff}
@@ -493,6 +501,19 @@ clr:'On one foot, rise as high as you can on your toes, then lower slowly. Hold 
 dclr:'As above, but with the ball of your foot on a step so your heel can drop below it for a full range.',
 wclr:'Single-leg calf raises off a step while holding a dumbbell or wearing a backpack.'
 };
+const EQL=[['bar','Pull-up bar'],['rings','Rings'],['dip','Dip bars'],['pole','Pole or stall bars'],['wheel','Ab wheel'],['wt','Weights (belt, vest or dumbbell)']];
+const EQN={bar:'pull-up bar',rings:'rings',dip:'dip bars',pole:'pole or stall bars',wheel:'ab wheel',wt:'weights'};
+const EQ={};
+'scap neg pull lspu arp oaneg oac oap c2b trans muneg lmu tfl atfl flneg olfl sfl ffl gh stc tbl atbl sbl fbl hkr lrn hlr t2b wiper'.split(' ').forEach(id=>EQ[id]=[['bar','rings']]);
+'w25 w50'.split(' ').forEach(id=>EQ[id]=[['bar','rings'],['wt']]);
+'sbd kmu smu'.split(' ').forEach(id=>EQ[id]=[['bar']]);
+'rsup rdip rto90 fg rmu'.split(' ').forEach(id=>EQ[id]=[['rings']]);
+'sup dneg dip'.split(' ').forEach(id=>EQ[id]=[['dip']]);
+'wd1 wd2'.split(' ').forEach(id=>EQ[id]=[['dip'],['wt']]);
+'vflag tflag atflag sflag fflag'.split(' ').forEach(id=>EQ[id]=[['pole']]);
+'kabw wabw sabw'.split(' ').forEach(id=>EQ[id]=[['wheel']]);
+'wpis wclr'.split(' ').forEach(id=>EQ[id]=[['wt']]);
+const eqText=id=>(EQ[id]||[]).map(a=>a.map(x=>EQN[x]).join(' or ')).join(' + ');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N={};
 for(const k of K){k.nodes.forEach((n,i)=>{n.k=k;n.pre=[];if(i>0&&!n.p0)n.pre.push(k.nodes[i-1].id);(n.q||[]).forEach(id=>{if(!n.pre.includes(id))n.pre.push(id)});N[n.id]=n})}
@@ -512,12 +533,16 @@ const unitOf=n=>(best[n.id]&&best[n.id].u)||unitPick[n.id]||(/\d\s*s\b/.test(n.g
 const fmtB=b=>b.u?b.v+(b.u==='s'?' s':' reps'):String(b.v);
 let cur='home',sel=null,resetArm=false,homeTick=null;
 const homeOpen=new Set();
+let noeq=new Set();
+try{noeq=new Set(JSON.parse(localStorage.getItem('cal-tree-noeq')||'[]'))}catch(e){}
+const saveEq=()=>{try{localStorage.setItem('cal-tree-noeq',JSON.stringify([...noeq]))}catch(e){}};
+const canDo=n=>(EQ[n.id]||[]).every(a=>a.some(x=>!noeq.has(x)));
 const home=document.getElementById('home'),wrap=document.getElementById('wrap'),board=document.getElementById('board'),panel=document.getElementById('panel'),tabs=document.getElementById('tabs'),menu=document.getElementById('menu'),cog=document.getElementById('cog');
 const state=n=>done.has(n.id)?'done':n.pre.every(p=>done.has(p))?'ready':'locked';
 const total=Object.keys(N).length;
 
 function renderMenu(){
-menu.innerHTML=`<button class="mi warn" id="reset" role="menuitem">${resetArm?'Tap again to clear all ticks':'Reset progress'}<small>${resetArm?'This can’t be undone.':`Clears all ${done.size} achieved ticks. Best records stay.`}</small></button>`;
+menu.innerHTML=`<div class="msec">Equipment at home<small>Untick what you don’t have. Steps that need it drop off Home and fade in the trees.</small></div>${EQL.map(([k,l])=>`<button class="mi mchk" role="menuitemcheckbox" aria-checked="${!noeq.has(k)}" data-eq="${k}"><span class="bx" aria-hidden="true">✓</span>${l}</button>`).join('')}<div class="msep"></div><button class="mi warn" id="reset" role="menuitem">${resetArm?'Tap again to clear all ticks':'Reset progress'}<small>${resetArm?'This can’t be undone.':`Clears all ${done.size} achieved ticks. Best records stay.`}</small></button>`;
 }
 function setMenu(open){menu.hidden=!open;cog.setAttribute('aria-expanded',open);if(!open)resetArm=false;renderMenu()}
 function renderTabs(){
@@ -540,7 +565,8 @@ T.forEach((t,ti)=>{
 const ns=k.nodes.filter(n=>n.t===ti&&vis(n));
 h+=`<div class="cell" style="grid-row:${ti+2};grid-column:${ci+2}">`+ns.map(n=>{
 const st=state(n),cross=(n.q||[]).filter(id=>N[id]&&N[id].k!==k).length;
-return `<div class="nrow ${st}${n.id===sel?' sel':''}${req.has(n.id)?' req':''}${unl.has(n.id)?' unl':''}"><button class="node" data-n="${n.id}"><span class="nm">${esc(n.n)}</span><span class="tg">${t} · </span><span class="gt">${esc(n.g)}</span>${best[n.id]?`<span class="bs">Best ${esc(fmtB(best[n.id]))}</span>`:''}${cross?`<span class="xq">+ ${cross} from another tree</span>`:''}</button><button class="ck" data-ck="${n.id}" aria-pressed="${st==='done'}" aria-label="${st==='done'?'Unmark':'Mark achieved'}: ${esc(n.n)}"><i aria-hidden="true">✓</i></button></div>`}).join('')+`</div>`})});
+const ok=canDo(n);
+return `<div class="nrow ${st}${ok?'':' noeq'}${n.id===sel?' sel':''}${req.has(n.id)?' req':''}${unl.has(n.id)?' unl':''}"><button class="node" data-n="${n.id}"><span class="nm">${esc(n.n)}</span><span class="tg">${t} · </span><span class="gt">${esc(n.g)}</span>${best[n.id]?`<span class="bs">Best ${esc(fmtB(best[n.id]))}</span>`:''}${cross?`<span class="xq">+ ${cross} from another tree</span>`:''}${ok||st==='done'?'':`<span class="eqn">Needs ${esc(eqText(n.id))}</span>`}</button><button class="ck" data-ck="${n.id}" aria-pressed="${st==='done'}" aria-label="${st==='done'?'Unmark':'Mark achieved'}: ${esc(n.n)}"><i aria-hidden="true">✓</i></button></div>`}).join('')+`</div>`})});
 board.innerHTML=h;
 }
 function lk(id){const n=N[id],gg=grp(n.k.g);return `<button class="lk" data-n="${id}" style="--c:var(${gg.c})">${esc(n.n)}</button>${n.k.g!==cur?` <span class="small">(${esc(gg.n)})</span>`:''}`}
@@ -553,6 +579,7 @@ panel.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><div
 <dt><label for="best">Best</label></dt><dd><div class="best"><input id="best" type="number" inputmode="decimal" min="0" step="any" value="${b&&!isNaN(parseFloat(b.v))?parseFloat(b.v):''}" placeholder="0"><button class="unit" id="unit" aria-label="Unit: ${u==='s'?'seconds':'reps'}. Tap to switch">${u==='s'?'s hold':'reps'}</button></div></dd>
 ${n.r?`<dt>Range and variants across sources</dt><dd>${esc(n.r)}</dd>`:''}
 ${n.x?`<dt>Note</dt><dd>${esc(n.x)}</dd>`:''}
+${EQ[sel]?`<dt>Equipment</dt><dd>${esc(eqText(sel)[0].toUpperCase()+eqText(sel).slice(1))}${canDo(n)?'':' <span class="small">(not ticked as at home)</span>'}</dd>`:''}
 <dt>Needs first</dt><dd class="chips">${n.pre.length?n.pre.map(lk).join(''):'Nothing: a starting point'}</dd>
 <dt>Opens up</dt><dd class="chips">${(n.opens||[]).length?n.opens.map(lk).join(''):'The top of this line'}</dd></dl>
 <div class="prow"><button class="btn${st==='done'?'':' fill'}" id="mark">${st==='done'?'Unmark':'Mark achieved'}</button><span class="small">${st==='done'?'Achieved':st==='ready'?'Ready: prerequisites met':'Not yet: prerequisites outstanding'}</span></div>
@@ -560,14 +587,16 @@ ${n.x?`<dt>Note</dt><dd>${esc(n.x)}</dd>`:''}
 }
 function renderHome(){
 const fams=G.map(g=>{const ks=K.filter(k=>k.g===g.id),ns=ks.flatMap(k=>k.nodes),pos=n=>ks.indexOf(n.k)*100+n.k.nodes.indexOf(n);
-return{g,ns,dn:ns.filter(n=>done.has(n.id)).length,rd:ns.filter(n=>state(n)==='ready').sort((a,b)=>a.t-b.t||pos(a)-pos(b))}});
-home.innerHTML=`<div class="hh"><h2>Your next steps</h2><span class="small">${done.size} of ${total} done</span></div><div class="hgrid">`+fams.map(({g,ns,dn,rd})=>{
+const ready=ns.filter(n=>state(n)==='ready');
+return{g,ns,dn:ns.filter(n=>done.has(n.id)).length,rd:ready.filter(canDo).sort((a,b)=>a.t-b.t||pos(a)-pos(b)),hid:ready.filter(n=>!canDo(n)).length}});
+home.innerHTML=`<div class="hh"><h2>Your next steps</h2><span class="small">${done.size} of ${total} done</span></div><div class="hgrid">`+fams.map(({g,ns,dn,rd,hid})=>{
 const open=homeOpen.has(g.id),sh=open?rd:rd.slice(0,2),ut=homeTick&&N[homeTick]&&N[homeTick].k.g===g.id?N[homeTick]:null;
 return `<section class="hc" style="--c:var(${g.c})" aria-label="${esc(g.n)}"><div class="hct"><button class="hfam" data-g="${g.id}" aria-label="Open the ${esc(g.n)} tree">${esc(g.n)} <span aria-hidden="true">›</span></button><span class="hn">${dn}/${ns.length}</span></div>
 <div class="hbar" role="img" aria-label="${dn} of ${ns.length} achieved"><i style="width:${100*dn/ns.length}%"></i></div>
 ${sh.map(n=>`<div class="hr"><button class="hck" data-ck="${n.id}" aria-pressed="false" aria-label="Mark achieved: ${esc(n.n)}"><i aria-hidden="true">✓</i></button><button class="hstep" data-n="${n.id}">${esc(n.n)}<small>${esc(n.k.n)}</small></button><span class="hchip">${T[n.t]}</span></div>`).join('')}
 ${rd.length>2?`<button class="hmore" data-more="${g.id}" aria-expanded="${open}">${open?'Show fewer':`+${rd.length-2} more ready`}</button>`:''}
-${!rd.length?`<div class="hnote">${dn===ns.length?'Every step achieved.':'The next steps here need a step from another tree first.'}</div>`:''}
+${!rd.length?`<div class="hnote">${dn===ns.length?'Every step achieved.':hid?'Nothing ready that fits your equipment.':'The next steps here need a step from another tree first.'}</div>`:''}
+${hid?`<div class="hnote" style="padding:2px 0 6px ${rd.length?33:0}px">${hid} hidden: need${hid===1?'s':''} equipment you don’t have</div>`:''}
 ${ut?`<div class="hundo">✓ ${esc(ut.n)} achieved · <button class="lk" data-undo="1">Undo</button></div>`:''}</section>`}).join('')+`</div>`;
 }
 function all(){renderTabs();const h=cur==='home';home.hidden=!h;wrap.hidden=h;if(h)renderHome();else{renderBoard();renderPanel()}}
@@ -577,8 +606,9 @@ function go(id){const n=N[id];if(!n)return;if(n.k.g!==cur){cur=n.k.g;homeTick=nu
 const el=board.querySelector(`[data-n="${id}"]`);if(el&&innerWidth<1100)el.scrollIntoView({block:'nearest'})}
 document.addEventListener('click',e=>{
 if(!menu.hidden&&!e.target.closest('.cogw'))setMenu(false);
-const t=e.target.closest('[data-g],[data-n],[data-x],[data-ck],[data-more],[data-undo],#mark,#reset,#close,#xall,#unit,#cog');if(!t)return;
+const t=e.target.closest('[data-g],[data-n],[data-x],[data-ck],[data-more],[data-undo],[data-eq],#mark,#reset,#close,#xall,#unit,#cog');if(!t)return;
 if(t.id==='cog'){setMenu(menu.hidden);return}
+if(t.dataset.eq){const q=t.dataset.eq;noeq.has(q)?noeq.delete(q):noeq.add(q);saveEq();all();const f=menu.querySelector(`[data-eq="${q}"]`);if(f)f.focus();return}
 if(t.id==='reset'){if(resetArm){done.clear();save();setMenu(false);all()}else{resetArm=true;renderMenu()}return}
 if(t.dataset.ck){const id=t.dataset.ck;if(done.has(id)){done.delete(id)}else{done.add(id);lastTick=id;if(cur==='home')homeTick=id}save();all();return}
 if(t.dataset.more){const g=t.dataset.more;homeOpen.has(g)?homeOpen.delete(g):homeOpen.add(g);all();return}
