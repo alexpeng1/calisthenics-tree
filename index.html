@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calisthenics Skill Tree</title>
-<meta name="claude:search" content="An interactive calisthenics skill tree: progressions for push, pull, balance, core and leg skills laid out in difficulty tiers. Tick off steps you have achieved, log your best attempt, and open any step to see how to do it, when to move on, prerequisites, cautions and evidence. Looks like a gymnastics level chart in coloured columns.">
+<meta name="claude:search" content="An interactive calisthenics skill tree: progressions for push, pull, balance, core and leg skills laid out in difficulty tiers. Tick off steps you have achieved, log your best attempt, and see your next steps on the home screen, open any step to see how to do it, when to move on, prerequisites, cautions and evidence. Looks like a gymnastics level chart in coloured columns.">
 <meta name="theme-color" content="#14161a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -131,6 +131,29 @@ main.band{padding-bottom:max(48px,env(safe-area-inset-bottom,0px))}
 .prog{margin-left:0;width:100%}
 }
 @media(prefers-reduced-motion:no-preference){.nrow{transition:background .15s,box-shadow .15s}}
+.hh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin:8px 0 12px}
+.wrap[hidden],#home[hidden]{display:none}
+.hgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));align-items:start}
+.hc{background:var(--panel);border-radius:14px;padding:12px 14px 8px}
+.hct{display:flex;align-items:center;gap:8px}
+.hfam{all:unset;cursor:pointer;font:700 21px/1.1 "Barlow Condensed",sans-serif;color:var(--c);min-height:32px;display:inline-flex;align-items:center;gap:4px}
+.hn{margin-left:auto;color:var(--mut);font-size:14px}
+.hbar{height:6px;border-radius:9px;background:color-mix(in srgb,var(--c) 16%,var(--bg));margin:6px 0 4px;overflow:hidden}
+.hbar i{display:block;height:100%;background:var(--c);border-radius:9px}
+.hr{display:flex;align-items:center;gap:6px}
+.hck{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:44px;height:44px;margin-left:-11px;display:grid;place-items:center}
+.hck i{box-sizing:border-box;width:22px;height:22px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;font:700 13px/1 Barlow,sans-serif;font-style:normal;color:transparent}
+@media(hover:hover){.hck:hover i{color:color-mix(in srgb,var(--c) 60%,transparent)}}
+.hstep{all:unset;cursor:pointer;flex:1;padding:7px 0;line-height:1.25;font-weight:500}
+.hstep small{display:block;font-size:13px;font-weight:400;color:var(--mut)}
+.hchip{flex:none;font:600 12px/1 Barlow,sans-serif;padding:5px 8px;border-radius:99px;background:var(--bg);color:var(--mut);white-space:nowrap}
+.hmore{all:unset;cursor:pointer;color:var(--mut);font-size:14px;padding:6px 0 6px 33px;min-height:24px}
+.hmore:hover{color:var(--ink)}
+.hnote{font-size:14px;color:var(--mut);padding:8px 0}
+.hundo{font-size:14px;color:var(--mut);padding:4px 0 6px 33px}
+.hfam:focus-visible,.hstep:focus-visible,.hmore:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:4px}
+.hck:focus-visible{outline:none}
+.hck:focus-visible i{outline:3px solid var(--ink);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -148,7 +171,8 @@ main.band{padding-bottom:max(48px,env(safe-area-inset-bottom,0px))}
 </header>
 
 <main class="band" style="padding-top:0">
-<div class="in wrap">
+<div class="in" id="home" hidden></div>
+<div class="in wrap" id="wrap">
 <div class="board" id="board" aria-label="Skill tree"></div>
 <aside class="panel" id="panel" hidden aria-live="polite"></aside>
 </div>
@@ -486,8 +510,9 @@ let lastTick=null;
 const unitPick={};
 const unitOf=n=>(best[n.id]&&best[n.id].u)||unitPick[n.id]||(/\d\s*s\b/.test(n.g)?'s':'reps');
 const fmtB=b=>b.u?b.v+(b.u==='s'?' s':' reps'):String(b.v);
-let cur='push',sel=null,resetArm=false;
-const board=document.getElementById('board'),panel=document.getElementById('panel'),tabs=document.getElementById('tabs'),menu=document.getElementById('menu'),cog=document.getElementById('cog');
+let cur='home',sel=null,resetArm=false,homeTick=null;
+const homeOpen=new Set();
+const home=document.getElementById('home'),wrap=document.getElementById('wrap'),board=document.getElementById('board'),panel=document.getElementById('panel'),tabs=document.getElementById('tabs'),menu=document.getElementById('menu'),cog=document.getElementById('cog');
 const state=n=>done.has(n.id)?'done':n.pre.every(p=>done.has(p))?'ready':'locked';
 const total=Object.keys(N).length;
 
@@ -496,8 +521,8 @@ menu.innerHTML=`<button class="mi warn" id="reset" role="menuitem">${resetArm?'T
 }
 function setMenu(open){menu.hidden=!open;cog.setAttribute('aria-expanded',open);if(!open)resetArm=false;renderMenu()}
 function renderTabs(){
-tabs.innerHTML=G.map(g=>`<button class="tab" role="tab" id="tab-${g.id}" style="--c:var(${g.c})" aria-selected="${g.id===cur}" data-g="${g.id}">${esc(g.n)}</button>`).join('')+
-`<span class="prog"><span>${done.size} of ${total} steps achieved</span><button class="btn" id="xall">${K.every(k=>expanded.has(k.id))?'Collapse all':'Expand all'}</button></span>`;
+tabs.innerHTML=`<button class="tab" role="tab" id="tab-home" style="--c:var(--ink)" aria-selected="${cur==='home'}" data-g="home">Home</button>`+G.map(g=>`<button class="tab" role="tab" id="tab-${g.id}" style="--c:var(${g.c})" aria-selected="${g.id===cur}" data-g="${g.id}">${esc(g.n)}</button>`).join('')+
+(cur==='home'?'':`<span class="prog"><span>${done.size} of ${total} steps achieved</span><button class="btn" id="xall">${K.every(k=>expanded.has(k.id))?'Collapse all':'Expand all'}</button></span>`);
 renderMenu();
 }
 function renderBoard(){
@@ -533,30 +558,43 @@ ${n.x?`<dt>Note</dt><dd>${esc(n.x)}</dd>`:''}
 <div class="prow"><button class="btn${st==='done'?'':' fill'}" id="mark">${st==='done'?'Unmark':'Mark achieved'}</button><span class="small">${st==='done'?'Achieved':st==='ready'?'Ready: prerequisites met':'Not yet: prerequisites outstanding'}</span></div>
 <dl class="notes"><dt>Where sources differ</dt><dd>${esc(k.dis)}</dd><dt>Cautions</dt><dd>${esc(k.cau)}</dd><dt>How long it takes</dt><dd>${esc(k.time)}</dd><dt>Evidence</dt><dd>${esc(k.ev)}</dd></dl>`;
 }
-function all(){renderTabs();renderBoard();renderPanel()}
+function renderHome(){
+const fams=G.map(g=>{const ks=K.filter(k=>k.g===g.id),ns=ks.flatMap(k=>k.nodes),pos=n=>ks.indexOf(n.k)*100+n.k.nodes.indexOf(n);
+return{g,ns,dn:ns.filter(n=>done.has(n.id)).length,rd:ns.filter(n=>state(n)==='ready').sort((a,b)=>a.t-b.t||pos(a)-pos(b))}});
+home.innerHTML=`<div class="hh"><h2>Your next steps</h2><span class="small">${done.size} of ${total} done</span></div><div class="hgrid">`+fams.map(({g,ns,dn,rd})=>{
+const open=homeOpen.has(g.id),sh=open?rd:rd.slice(0,2),ut=homeTick&&N[homeTick]&&N[homeTick].k.g===g.id?N[homeTick]:null;
+return `<section class="hc" style="--c:var(${g.c})" aria-label="${esc(g.n)}"><div class="hct"><button class="hfam" data-g="${g.id}" aria-label="Open the ${esc(g.n)} tree">${esc(g.n)} <span aria-hidden="true">›</span></button><span class="hn">${dn}/${ns.length}</span></div>
+<div class="hbar" role="img" aria-label="${dn} of ${ns.length} achieved"><i style="width:${100*dn/ns.length}%"></i></div>
+${sh.map(n=>`<div class="hr"><button class="hck" data-ck="${n.id}" aria-pressed="false" aria-label="Mark achieved: ${esc(n.n)}"><i aria-hidden="true">✓</i></button><button class="hstep" data-n="${n.id}">${esc(n.n)}<small>${esc(n.k.n)}</small></button><span class="hchip">${T[n.t]}</span></div>`).join('')}
+${rd.length>2?`<button class="hmore" data-more="${g.id}" aria-expanded="${open}">${open?'Show fewer':`+${rd.length-2} more ready`}</button>`:''}
+${!rd.length?`<div class="hnote">${dn===ns.length?'Every step achieved.':'The next steps here need a step from another tree first.'}</div>`:''}
+${ut?`<div class="hundo">✓ ${esc(ut.n)} achieved · <button class="lk" data-undo="1">Undo</button></div>`:''}</section>`}).join('')+`</div>`;
+}
+function all(){renderTabs();const h=cur==='home';home.hidden=!h;wrap.hidden=h;if(h)renderHome();else{renderBoard();renderPanel()}}
 function recBest(){const i=document.getElementById('best');if(!i||!sel)return;const v=parseFloat(i.value),u=unitOf(N[sel]);if(!isNaN(v)&&v>=0){if(best[sel]&&best[sel].v===v&&best[sel].u===u)return;best[sel]={v,u,d:new Date().toISOString().slice(0,10)}}else{if(!best[sel])return;delete best[sel]}saveBest();renderBoard()}
 document.addEventListener('change',e=>{if(e.target.id==='best')recBest()});
-function go(id){const n=N[id];if(!n)return;if(n.k.g!==cur){cur=n.k.g;history.replaceState(null,'','#'+cur)}sel=id;all();
+function go(id){const n=N[id];if(!n)return;if(n.k.g!==cur){cur=n.k.g;homeTick=null;history.replaceState(null,'','#'+cur)}sel=id;all();
 const el=board.querySelector(`[data-n="${id}"]`);if(el&&innerWidth<1100)el.scrollIntoView({block:'nearest'})}
 document.addEventListener('click',e=>{
 if(!menu.hidden&&!e.target.closest('.cogw'))setMenu(false);
-const t=e.target.closest('[data-g],[data-n],[data-x],[data-ck],#mark,#reset,#close,#xall,#unit,#cog');if(!t)return;
+const t=e.target.closest('[data-g],[data-n],[data-x],[data-ck],[data-more],[data-undo],#mark,#reset,#close,#xall,#unit,#cog');if(!t)return;
 if(t.id==='cog'){setMenu(menu.hidden);return}
 if(t.id==='reset'){if(resetArm){done.clear();save();setMenu(false);all()}else{resetArm=true;renderMenu()}return}
-if(t.dataset.ck){const id=t.dataset.ck;if(done.has(id)){done.delete(id)}else{done.add(id);lastTick=id}save();all();return}
+if(t.dataset.ck){const id=t.dataset.ck;if(done.has(id)){done.delete(id)}else{done.add(id);lastTick=id;if(cur==='home')homeTick=id}save();all();return}
+if(t.dataset.more){const g=t.dataset.more;homeOpen.has(g)?homeOpen.delete(g):homeOpen.add(g);all();return}
+if(t.dataset.undo){if(homeTick){done.delete(homeTick);homeTick=null;save()}all();return}
 if(t.dataset.x){const id=t.dataset.x;expanded.has(id)?expanded.delete(id):expanded.add(id);all();return}
 if(t.id==='xall'){const a=K.every(k=>expanded.has(k.id));K.forEach(k=>a?expanded.delete(k.id):expanded.add(k.id));all();return}
 if(t.id==='unit'){const nu=unitOf(N[sel])==='s'?'reps':'s';if(best[sel]){best[sel].u=nu;saveBest()}else unitPick[sel]=nu;renderBoard();renderPanel();return}
-if(t.dataset.g){cur=t.dataset.g;lastTick=null;sel=innerWidth>=1100?nextOf(K.find(k=>k.g===cur)).id:null;history.replaceState(null,'','#'+cur);all();return}
+if(t.dataset.g){cur=t.dataset.g;lastTick=null;homeTick=null;sel=cur!=='home'&&innerWidth>=1100?nextOf(K.find(k=>k.g===cur)).id:null;history.replaceState(null,'','#'+cur);all();scrollTo(0,0);return}
 if(t.dataset.n){go(t.dataset.n);return}
 if(t.id==='mark'){done.has(sel)?done.delete(sel):done.add(sel);save();all();return}
 if(t.id==='close'){sel=null;all();return}
 });
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!menu.hidden){setMenu(false);cog.focus();return}if(sel&&innerWidth<1100){sel=null;all()}});
-function fromHash(){const h=location.hash.slice(1);if(grp(h))cur=h;sel=innerWidth>=1100?(sel&&N[sel]&&N[sel].k.g===cur?sel:nextOf(K.find(k=>k.g===cur)).id):null;all()}
+function fromHash(){const h=location.hash.slice(1);cur=grp(h)?h:'home';if(cur==='home'){sel=null;all();return}sel=innerWidth>=1100?(sel&&N[sel]&&N[sel].k.g===cur?sel:nextOf(K.find(k=>k.g===cur)).id):null;all()}
 addEventListener('hashchange',fromHash);
-let wasWide=innerWidth>=1100;addEventListener('resize',()=>{const w=innerWidth>=1100;if(w!==wasWide){wasWide=w;if(w&&!sel)sel=nextOf(K.find(k=>k.g===cur)).id;all()}});
-if(!location.hash&&innerWidth>=1100)sel=nextOf(K[0]).id;
+let wasWide=innerWidth>=1100;addEventListener('resize',()=>{const w=innerWidth>=1100;if(w!==wasWide){wasWide=w;if(w&&!sel&&cur!=='home')sel=nextOf(K.find(k=>k.g===cur)).id;all()}});
 fromHash();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
