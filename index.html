@@ -123,6 +123,7 @@ main.band{padding-bottom:max(48px,env(safe-area-inset-bottom,0px))}
 .panel dd{margin:2px 0 0}
 .panel dl>dt:first-child{margin-top:4px}
 .panel .gate{font-size:20px;font-weight:600;line-height:1.3}
+.plan{margin:6px 0 0;padding:0;list-style:none}.plan li{padding:8px 0;border-top:1px solid var(--line)}.plan li:first-child{border-top:0;padding-top:2px}.plan b{display:block}.plan .pg{color:var(--mut);font-size:14px;margin-top:2px}
 .lk{all:unset;cursor:pointer;color:var(--ink);text-decoration:underline;text-decoration-color:var(--c);text-decoration-thickness:2px;text-underline-offset:3px}
 .chips{display:flex;flex-wrap:wrap;gap:6px 14px}
 .prow{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
@@ -516,6 +517,10 @@ const EQ={};
 'vflag tflag atflag sflag fflag'.split(' ').forEach(id=>EQ[id]=[['pole']]);
 'kabw wabw sabw'.split(' ').forEach(id=>EQ[id]=[['wheel']]);
 'wpis wclr'.split(' ').forEach(id=>EQ[id]=[['wt']]);
+const PLAN={pull:{intro:'Do pull-ups first in the session, at least a day apart.',days:[
+['Volume','5 × 5, resting 2 min','Add a rep per set once all 5 sets are clean: 5 × 6, then 5 × 7, then 5 × 8'],
+['Weighted','4 × 4–5 with +5 kg, resting 3 min','Add 2.5 kg once you get 4 × 5'],
+['Reps','1 set stopping 1–2 short of your max, then 3 sets at about 60% of that','Try to beat the first set by a rep every week or two']]}};
 const eqText=id=>(EQ[id]||[]).map(a=>a.map(x=>EQN[x]).join(' or ')).join(' + ');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N={};
@@ -579,6 +584,7 @@ const n=N[sel],k=n.k,g=grp(k.g),st=state(n),b=best[sel],u=unitOf(n);
 panel.hidden=false;panel.style.setProperty('--c',`var(${g.c})`);
 panel.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><div class="kick">${esc(k.n)} · ${T[n.t]} (${TS[n.t]})</div><h2>${esc(n.n)}</h2>
 <dl>${HOW[sel]?`<dt>How to do it</dt><dd>${esc(HOW[sel])}</dd>`:''}<dt>Move on when you can do</dt><dd class="gate">${esc(n.g)}</dd>
+${PLAN[sel]?`<dt>Weekly plan</dt><dd>${esc(PLAN[sel].intro)}<ol class="plan">${PLAN[sel].days.map((d,i)=>`<li><b>Day ${i+1}: ${esc(d[0])}</b>${esc(d[1])}<div class="pg">${esc(d[2])}</div></li>`).join('')}</ol></dd>`:''}
 <dt><label for="best">Best</label></dt><dd><div class="best"><input id="best" type="number" inputmode="decimal" min="0" step="any" value="${b&&!isNaN(parseFloat(b.v))?parseFloat(b.v):''}" placeholder="0"><button class="unit" id="unit" aria-label="Unit: ${u==='s'?'seconds':'reps'}. Tap to switch">${u==='s'?'s hold':'reps'}</button></div></dd>
 ${n.r?`<dt>Range and variants across sources</dt><dd>${esc(n.r)}</dd>`:''}
 ${n.x?`<dt>Note</dt><dd>${esc(n.x)}</dd>`:''}
